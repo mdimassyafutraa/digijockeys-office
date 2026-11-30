@@ -5,6 +5,7 @@ import { ExternalLink, Plus, Search, Trash2, Wallet } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
 import { SectionHeading } from "@/components/ui/section-heading";
 import {
   FINANCE_CATEGORIES,
@@ -130,6 +131,100 @@ export function FinancePage({
       setBusy(false);
     }
   }
+
+  const columns: Column<FinanceEntry>[] = [
+    {
+      key: "txDate",
+      header: "Tanggal",
+      render: (row) => <span className={tableStyles.mono}>{row.txDate}</span>,
+      mobileLabel: "Tanggal",
+    },
+    {
+      key: "txType",
+      header: "Tipe",
+      render: (row) => (
+        <span
+          className={`${styles.badge} ${
+            row.txType === "income" ? styles.badgeIncome : styles.badgeExpense
+          }`}
+        >
+          {row.txType === "income" ? "Masuk" : "Keluar"}
+        </span>
+      ),
+      mobileLabel: "Tipe",
+    },
+    {
+      key: "category",
+      header: "Kategori",
+      render: (row) => row.category,
+      hideOnMobile: true,
+      mobileLabel: "Kategori",
+    },
+    {
+      key: "description",
+      header: "Deskripsi",
+      mobileTitle: true,
+      render: (row) => (
+        <>
+          {row.description}
+          {row.note && <div className={tableStyles.fileMeta}>{row.note}</div>}
+        </>
+      ),
+      mobileLabel: "Deskripsi",
+    },
+    {
+      key: "amount",
+      header: "Nominal",
+      render: (row) => (
+        <span
+          className={`${tableStyles.mono} ${
+            row.txType === "income" ? styles.incomeText : styles.expenseText
+          }`}
+        >
+          {row.txType === "income" ? "+" : "-"}
+          {formatIdr(row.amountIdr)}
+        </span>
+      ),
+      mobileLabel: "Nominal",
+    },
+    {
+      key: "source",
+      header: "Sumber",
+      render: (row) => SOURCE_LABEL[row.source],
+      hideOnMobile: true,
+      mobileLabel: "Sumber",
+    },
+    {
+      key: "synced",
+      header: "Sheets",
+      render: (row) => (
+        <span
+          className={`${styles.badge} ${
+            row.sheetSynced ? styles.badgeSynced : styles.badgePending
+          }`}
+        >
+          {row.sheetSynced ? "Synced" : "Pending"}
+        </span>
+      ),
+      mobileLabel: "Sheets",
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: (row) => (
+        <button
+          type="button"
+          className={styles.btnDanger}
+          disabled={busy}
+          onClick={() => void handleDelete(row.id)}
+          title="Hapus transaksi"
+        >
+          <Trash2 size={12} />
+        </button>
+      ),
+      mobileLabel: "",
+    },
+  ];
 
   return (
     <div className={styles.page}>
@@ -370,70 +465,13 @@ export function FinancePage({
             description="Kirim transaksi lewat chat bot Telegram atau klik Catat Transaksi di atas."
           />
         ) : (
-          <table className={tableStyles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Tanggal</th>
-                <th scope="col">Tipe</th>
-                <th scope="col">Kategori</th>
-                <th scope="col">Deskripsi</th>
-                <th scope="col">Nominal</th>
-                <th scope="col">Sumber</th>
-                <th scope="col">Sheets</th>
-                <th scope="col">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((row) => (
-                <tr key={row.id}>
-                  <td className={tableStyles.mono}>{row.txDate}</td>
-                  <td>
-                    <span
-                      className={`${styles.badge} ${
-                        row.txType === "income" ? styles.badgeIncome : styles.badgeExpense
-                      }`}
-                    >
-                      {row.txType === "income" ? "Masuk" : "Keluar"}
-                    </span>
-                  </td>
-                  <td>{row.category}</td>
-                  <td>
-                    {row.description}
-                    {row.note && <div className={tableStyles.fileMeta}>{row.note}</div>}
-                  </td>
-                  <td
-                    className={`${tableStyles.mono} ${
-                      row.txType === "income" ? styles.incomeText : styles.expenseText
-                    }`}
-                  >
-                    {row.txType === "income" ? "+" : "-"}
-                    {formatIdr(row.amountIdr)}
-                  </td>
-                  <td>{SOURCE_LABEL[row.source]}</td>
-                  <td>
-                    <span
-                      className={`${styles.badge} ${
-                        row.sheetSynced ? styles.badgeSynced : styles.badgePending
-                      }`}
-                    >
-                      {row.sheetSynced ? "Synced" : "Pending"}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={styles.btnDanger}
-                      disabled={busy}
-                      onClick={() => void handleDelete(row.id)}
-                      title="Hapus transaksi"
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ResponsiveTable
+            columns={columns}
+            data={visible}
+            rowKey={(row) => row.id}
+            pageSize={10}
+            emptyMessage="Tidak ada transaksi yang cocok."
+          />
         )}
       </Panel>
     </div>

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, Wallet } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
 import { SectionHeading } from "@/components/ui/section-heading";
 import {
   FINANCE_CATEGORIES,
@@ -43,6 +44,71 @@ export function FinanceHistoryPage({ initialEntries }: { initialEntries: Finance
     });
   }, [initialEntries, typeFilter, categoryFilter, query]);
 
+  const columns: Column<FinanceEntry>[] = [
+    {
+      key: "txDate",
+      header: "Tanggal",
+      render: (row) => <span className={tableStyles.mono}>{row.txDate}</span>,
+      mobileLabel: "Tanggal",
+    },
+    {
+      key: "txType",
+      header: "Tipe",
+      render: (row) => (
+        <span className={`${fStyles.badge} ${row.txType === "income" ? fStyles.badgeIncome : fStyles.badgeExpense}`}>
+          {row.txType === "income" ? "Masuk" : "Keluar"}
+        </span>
+      ),
+      mobileLabel: "Tipe",
+    },
+    {
+      key: "category",
+      header: "Kategori",
+      render: (row) => row.category,
+      hideOnMobile: true,
+      mobileLabel: "Kategori",
+    },
+    {
+      key: "description",
+      header: "Deskripsi",
+      mobileTitle: true,
+      render: (row) => (
+        <>
+          {row.description}
+          {row.note && <div className={tableStyles.fileMeta}>{row.note}</div>}
+        </>
+      ),
+      mobileLabel: "Deskripsi",
+    },
+    {
+      key: "amount",
+      header: "Nominal",
+      render: (row) => (
+        <span className={`${tableStyles.mono} ${row.txType === "income" ? fStyles.incomeText : fStyles.expenseText}`}>
+          {row.txType === "income" ? "+" : "-"}{formatIdr(row.amountIdr)}
+        </span>
+      ),
+      mobileLabel: "Nominal",
+    },
+    {
+      key: "source",
+      header: "Sumber",
+      render: (row) => SOURCE_LABEL[row.source],
+      hideOnMobile: true,
+      mobileLabel: "Sumber",
+    },
+    {
+      key: "synced",
+      header: "Sheets",
+      render: (row) => (
+        <span className={`${fStyles.badge} ${row.sheetSynced ? fStyles.badgeSynced : fStyles.badgePending}`}>
+          {row.sheetSynced ? "Synced" : "Pending"}
+        </span>
+      ),
+      mobileLabel: "Sheets",
+    },
+  ];
+
   return (
     <div className={fStyles.page}>
       <SectionHeading title="Finance History" description="Riwayat lengkap seluruh transaksi keuangan DigiJockeys. Hanya tampilan — tanpa aksi." />
@@ -76,20 +142,13 @@ export function FinanceHistoryPage({ initialEntries }: { initialEntries: Finance
         {visible.length === 0 ? (
           <EmptyState icon={Wallet} title="Belum ada transaksi" description="Kirim transaksi lewat chat bot Telegram." />
         ) : (
-          <table className={tableStyles.table}>
-            <thead><tr><th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Deskripsi</th><th>Nominal</th><th>Sumber</th><th>Sheets</th></tr></thead>
-            <tbody>{visible.map((row) => (
-              <tr key={row.id}>
-                <td className={tableStyles.mono}>{row.txDate}</td>
-                <td><span className={`${fStyles.badge} ${row.txType === "income" ? fStyles.badgeIncome : fStyles.badgeExpense}`}>{row.txType === "income" ? "Masuk" : "Keluar"}</span></td>
-                <td>{row.category}</td>
-                <td>{row.description}{row.note && <div className={tableStyles.fileMeta}>{row.note}</div>}</td>
-                <td className={`${tableStyles.mono} ${row.txType === "income" ? fStyles.incomeText : fStyles.expenseText}`}>{row.txType === "income" ? "+" : "-"}{formatIdr(row.amountIdr)}</td>
-                <td>{SOURCE_LABEL[row.source]}</td>
-                <td><span className={`${fStyles.badge} ${row.sheetSynced ? fStyles.badgeSynced : fStyles.badgePending}`}>{row.sheetSynced ? "Synced" : "Pending"}</span></td>
-              </tr>
-            ))}</tbody>
-          </table>
+          <ResponsiveTable
+            columns={columns}
+            data={visible}
+            rowKey={(row) => row.id}
+            pageSize={10}
+            emptyMessage="Tidak ada transaksi yang cocok."
+          />
         )}
       </Panel>
     </div>

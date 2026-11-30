@@ -5,12 +5,16 @@ import { ChartNoAxesCombined } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
 import { SectionHeading } from "@/components/ui/section-heading";
 import type {
   MissionSessions,
   MissionUsage,
 } from "@/lib/monitoring/mission-control";
 import styles from "./mission-pages.module.css";
+
+type ModelRow = NonNullable<MissionUsage>["models"][number];
+type SourceRow = NonNullable<MissionUsage>["bySource"][number];
 
 function compact(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "—";
@@ -50,17 +54,122 @@ export function UsagePage({
   sessions: MissionSessions | null;
   collectedAt: string | null;
 }) {
-  // Memoised so the derived scale below does not recompute on every render.
   const models = useMemo(() => usage?.models ?? [], [usage]);
   const bySource = useMemo(() => usage?.bySource ?? [], [usage]);
 
-  // Bars are scaled against the largest token count so the widest bar always
-  // fills the track — a linear scale against "some maximum" would flatten small
-  // models into invisible slivers.
   const maxTokens = useMemo(() => {
     const totals = models.map((model) => (model.inputTokens ?? 0) + (model.outputTokens ?? 0));
     return Math.max(1, ...totals);
   }, [models]);
+
+  const modelColumns = useMemo((): Column<ModelRow>[] => [
+    {
+      key: "model",
+      header: "Model",
+      mobileTitle: true,
+      render: (row) => <span className={styles.mono}>{row.model}</span>,
+      mobileLabel: "Model",
+    },
+    {
+      key: "provider",
+      header: "Provider",
+      render: (row) => row.provider || "—",
+      hideOnMobile: true,
+      mobileLabel: "Provider",
+    },
+    {
+      key: "billing",
+      header: "Billing",
+      render: (row) => row.billingMode ?? "—",
+      hideOnMobile: true,
+      mobileLabel: "Billing",
+    },
+    {
+      key: "calls",
+      header: "Calls",
+      className: styles.numeric,
+      render: (row) => compact(row.calls),
+      mobileLabel: "Calls",
+    },
+    {
+      key: "in",
+      header: "In",
+      className: styles.numeric,
+      render: (row) => compact(row.inputTokens),
+      mobileLabel: "In",
+    },
+    {
+      key: "out",
+      header: "Out",
+      className: styles.numeric,
+      render: (row) => compact(row.outputTokens),
+      mobileLabel: "Out",
+    },
+    {
+      key: "cacheR",
+      header: "Cache R",
+      className: styles.numeric,
+      render: (row) => compact(row.cacheReadTokens),
+      hideOnMobile: true,
+      mobileLabel: "Cache R",
+    },
+    {
+      key: "reasoning",
+      header: "Reasoning",
+      className: styles.numeric,
+      render: (row) => compact(row.reasoningTokens),
+      hideOnMobile: true,
+      mobileLabel: "Reasoning",
+    },
+    {
+      key: "cost",
+      header: "Cost",
+      className: styles.numeric,
+      render: (row) =>
+        usage?.costPriced &&
+        (row.actualCostUsd !== null || row.estimatedCostUsd !== null)
+          ? money(row.actualCostUsd ?? row.estimatedCostUsd)
+          : "—",
+      mobileLabel: "Cost",
+    },
+    {
+      key: "lastSeen",
+      header: "Last seen",
+      render: (row) => <span title={absolute(row.lastSeen)}>{relative(row.lastSeen)}</span>,
+      mobileLabel: "Last seen",
+    },
+  ], [usage?.costPriced]);
+
+  const sourceColumns: Column<SourceRow>[] = [
+    {
+      key: "source",
+      header: "Source",
+      mobileTitle: true,
+      render: (row) => row.source,
+      mobileLabel: "Source",
+    },
+    {
+      key: "sessions",
+      header: "Sessions",
+      className: styles.numeric,
+      render: (row) => compact(row.sessions),
+      mobileLabel: "Sessions",
+    },
+    {
+      key: "in",
+      header: "In",
+      className: styles.numeric,
+      render: (row) => compact(row.inputTokens),
+      mobileLabel: "In",
+    },
+    {
+      key: "out",
+      header: "Out",
+      className: styles.numeric,
+      render: (row) => compact(row.outputTokens),
+      mobileLabel: "Out",
+    },
+  ];
 
   return (
     <div className={styles.page}>
@@ -156,70 +265,24 @@ export function UsagePage({
           </Panel>
 
           <Panel label="Model detail">
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Model</th>
-                  <th scope="col">Provider</th>
-                  <th scope="col">Billing</th>
-                  <th scope="col" className={styles.numeric}>Calls</th>
-                  <th scope="col" className={styles.numeric}>In</th>
-                  <th scope="col" className={styles.numeric}>Out</th>
-                  <th scope="col" className={styles.numeric}>Cache R</th>
-                  <th scope="col" className={styles.numeric}>Reasoning</th>
-                  <th scope="col" className={styles.numeric}>Cost</th>
-                  <th scope="col">Last seen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {models.map((model) => (
-                  <tr key={`${model.provider}-${model.model}`}>
-                    <td className={styles.mono}>{model.model}</td>
-                    <td>{model.provider || "—"}</td>
-                    <td>{model.billingMode ?? "—"}</td>
-                    <td className={styles.numeric}>{compact(model.calls)}</td>
-                    <td className={styles.numeric}>{compact(model.inputTokens)}</td>
-                    <td className={styles.numeric}>{compact(model.outputTokens)}</td>
-                    <td className={styles.numeric}>{compact(model.cacheReadTokens)}</td>
-                    <td className={styles.numeric}>{compact(model.reasoningTokens)}</td>
-                    <td className={styles.numeric}>
-                      {/* A $0.0000 row contradicts the "not priced" banner above:
-                          the router reported no price, it did not report free
-                          inference. Show the absence instead of a zero. */}
-                      {usage.costPriced &&
-                      (model.actualCostUsd !== null || model.estimatedCostUsd !== null)
-                        ? money(model.actualCostUsd ?? model.estimatedCostUsd)
-                        : "—"}
-                    </td>
-                    <td title={absolute(model.lastSeen)}>{relative(model.lastSeen)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ResponsiveTable
+              columns={modelColumns}
+              data={models}
+              rowKey={(row) => `${row.provider}-${row.model}`}
+              pageSize={10}
+              emptyMessage="No model usage recorded yet."
+            />
           </Panel>
 
           {bySource.length > 0 && (
             <Panel label="By session source">
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Source</th>
-                    <th scope="col" className={styles.numeric}>Sessions</th>
-                    <th scope="col" className={styles.numeric}>In</th>
-                    <th scope="col" className={styles.numeric}>Out</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bySource.map((source) => (
-                    <tr key={source.source}>
-                      <td>{source.source}</td>
-                      <td className={styles.numeric}>{compact(source.sessions)}</td>
-                      <td className={styles.numeric}>{compact(source.inputTokens)}</td>
-                      <td className={styles.numeric}>{compact(source.outputTokens)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ResponsiveTable
+                columns={sourceColumns}
+                data={bySource}
+                rowKey={(row) => row.source}
+                pageSize={10}
+                emptyMessage="No source data."
+              />
             </Panel>
           )}
 

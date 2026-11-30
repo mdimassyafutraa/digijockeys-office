@@ -5,6 +5,7 @@ import { Mail, RefreshCw, Send, User } from "lucide-react";
 import { Panel } from "@/components/ui/panel";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
 import styles from "./google-pages.module.css";
 import tableStyles from "./mission-pages.module.css";
 
@@ -48,13 +49,54 @@ export function InboxPage() {
     };
   }, []);
 
+  const columns: Column<Email>[] = [
+    {
+      key: "from",
+      header: "Pengirim",
+      mobileTitle: true,
+      render: (row) => (
+        <div className={styles.senderWrap}>
+          <User size={14} />
+          <span className={styles.sender}>{row.from}</span>
+        </div>
+      ),
+      mobileLabel: "Pengirim",
+    },
+    {
+      key: "subject",
+      header: "Subjek",
+      render: (row) => <span className={styles.subject}>{row.subject}</span>,
+      mobileLabel: "Subjek",
+    },
+    {
+      key: "date",
+      header: "Tanggal",
+      render: (row) => (
+        <span className={tableStyles.mono}>
+          {new Date(row.date).toLocaleString("id-ID")}
+        </span>
+      ),
+      mobileLabel: "Tanggal",
+    },
+    {
+      key: "action",
+      header: "Aksi",
+      render: () => (
+        <button className={styles.btnAction} title="Reply">
+          <Send size={12} />
+        </button>
+      ),
+      mobileLabel: "",
+    },
+  ];
+
   return (
     <div className={styles.page}>
-      <SectionHeading 
-        title="Inbox" 
-        description="Pesan terbaru dari digijockeysagent@gmail.com via Google Gmail API." 
+      <SectionHeading
+        title="Inbox"
+        description="Pesan terbaru dari digijockeysagent@gmail.com via Google Gmail API."
       />
-      
+
       <div className={styles.toolbar}>
         <button className={styles.btnSecondary} onClick={refresh} disabled={loading}>
           <RefreshCw size={14} className={loading ? styles.spin : ""} /> Refresh
@@ -63,37 +105,19 @@ export function InboxPage() {
 
       <Panel label="Unread Messages">
         {emails.length === 0 && !loading ? (
-          <EmptyState icon={Mail} title="Inbox Kosong" description="Tidak ada pesan belum terbaca saat ini." />
+          <EmptyState
+            icon={Mail}
+            title="Inbox Kosong"
+            description="Tidak ada pesan belum terbaca saat ini."
+          />
         ) : (
-          <table className={tableStyles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Pengirim</th>
-                <th scope="col">Subjek</th>
-                <th scope="col">Tanggal</th>
-                <th scope="col">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {emails.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <div className={styles.senderWrap}>
-                      <User size={14} />
-                      <span className={styles.sender}>{m.from}</span>
-                    </div>
-                  </td>
-                  <td className={styles.subject}>{m.subject}</td>
-                  <td className={tableStyles.mono}>{new Date(m.date).toLocaleString('id-ID')}</td>
-                  <td>
-                    <button className={styles.btnAction} title="Reply">
-                      <Send size={12} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ResponsiveTable
+            columns={columns}
+            data={emails}
+            rowKey={(row) => row.id}
+            pageSize={10}
+            emptyMessage="Tidak ada pesan."
+          />
         )}
       </Panel>
     </div>

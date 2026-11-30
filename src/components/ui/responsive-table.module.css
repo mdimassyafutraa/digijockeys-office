@@ -1,0 +1,184 @@
+/* ResponsiveTable — shared responsive table with pagination.
+   Desktop: horizontal scroll table.
+   Mobile (<768px): stacked card layout. */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* ---- Desktop table ------------------------------------------------ */
+
+.tableScroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 600px;
+  width: 100%;
+}
+
+.table th {
+  background: var(--surface, #161d1b);
+  color: var(--text-muted, #8b9a94);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 8px 10px 8px 0;
+  position: sticky;
+  text-align: left;
+  text-transform: uppercase;
+  top: 0;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.table td {
+  border-top: 1px solid var(--border, #2a3431);
+  padding: 8px 10px 8px 0;
+  vertical-align: top;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent, #6fb6d6) 6%, transparent);
+}
+
+/* ---- Mobile cards (hidden on desktop) ----------------------------- */
+
+.cardList {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  background: var(--surface, #161d1b);
+  border: 1px solid var(--border, #2a3431);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.cardTitle {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.cardRow {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.cardLabel {
+  color: var(--text-muted, #8b9a94);
+  flex-shrink: 0;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cardValue {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+/* ---- Pagination --------------------------------------------------- */
+
+.pagination {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+
+.pageInfo {
+  color: var(--text-muted, #8b9a94);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pageButtons {
+  align-items: center;
+  display: flex;
+  gap: 2px;
+}
+
+.pageBtn {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--border, #2a3431);
+  border-radius: 6px;
+  color: var(--text, #e8efeb);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  height: 28px;
+  justify-content: center;
+  min-width: 28px;
+  padding: 0 6px;
+  transition: background 0.15s;
+}
+
+.pageBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #6fb6d6) 14%, transparent);
+}
+
+.pageBtn:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.pageBtnActive {
+  background: color-mix(in srgb, var(--accent, #6fb6d6) 22%, transparent);
+  border-color: var(--accent, #6fb6d6);
+}
+
+.pageDots {
+  color: var(--text-muted, #8b9a94);
+  font-size: 11px;
+  padding: 0 4px;
+}
+
+/* ---- Empty state -------------------------------------------------- */
+
+.empty {
+  color: var(--text-muted, #8b9a94);
+  font-size: 12px;
+  padding: 14px 0;
+}
+
+/* ---- Responsive breakpoint ---------------------------------------- */
+
+.hideMobile {
+  /* Visible on desktop — controlled by media query below */
+}
+
+@media (max-width: 768px) {
+  .tableScroll {
+    display: none;
+  }
+
+  .cardList {
+    display: flex;
+  }
+
+  .hideMobile {
+    display: none;
+  }
+}

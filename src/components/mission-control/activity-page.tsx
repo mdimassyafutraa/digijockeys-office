@@ -5,9 +5,13 @@ import { Activity, Search } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
+import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
 import { SectionHeading } from "@/components/ui/section-heading";
 import type { MissionSessions } from "@/lib/monitoring/mission-control";
 import styles from "./mission-pages.module.css";
+
+type SessionRow = MissionSessions["sessions"][number];
+type MessageRow = MissionSessions["recentMessages"][number];
 
 function relative(iso: string | null): string {
   if (!iso) return "—";
@@ -55,6 +59,123 @@ export function ActivityPage({
         (session.id ?? "").toLowerCase().includes(needle),
     );
   }, [sessions, query]);
+
+  const sessionColumns: Column<SessionRow>[] = [
+    {
+      key: "startedAt",
+      header: "Started",
+      render: (row) => <span title={absolute(row.startedAt)}>{relative(row.startedAt)}</span>,
+      mobileLabel: "Started",
+    },
+    {
+      key: "title",
+      header: "Title",
+      mobileTitle: true,
+      render: (row) => (
+        <>
+          {row.title ?? "(untitled)"}
+          <div className={styles.mono}>{row.id ?? "—"}</div>
+        </>
+      ),
+      mobileLabel: "Title",
+    },
+    {
+      key: "agent",
+      header: "Agent",
+      render: (row) => <span className={styles.mono}>{row.profileName ?? "—"}</span>,
+      mobileLabel: "Agent",
+    },
+    {
+      key: "source",
+      header: "Source",
+      render: (row) => row.source ?? "—",
+      hideOnMobile: true,
+      mobileLabel: "Source",
+    },
+    {
+      key: "model",
+      header: "Model",
+      render: (row) => <span className={styles.mono}>{row.model ?? "—"}</span>,
+      hideOnMobile: true,
+      mobileLabel: "Model",
+    },
+    {
+      key: "state",
+      header: "State",
+      render: (row) => (row.open === null ? "unknown" : row.open ? "open" : "closed"),
+      mobileLabel: "State",
+    },
+    {
+      key: "msgs",
+      header: "Msgs",
+      className: styles.numeric,
+      render: (row) => String(row.messageCount ?? "—"),
+      hideOnMobile: true,
+      mobileLabel: "Msgs",
+    },
+    {
+      key: "tools",
+      header: "Tools",
+      className: styles.numeric,
+      render: (row) => String(row.toolCallCount ?? "—"),
+      hideOnMobile: true,
+      mobileLabel: "Tools",
+    },
+    {
+      key: "in",
+      header: "In",
+      className: styles.numeric,
+      render: (row) => compact(row.inputTokens),
+      mobileLabel: "In",
+    },
+    {
+      key: "out",
+      header: "Out",
+      className: styles.numeric,
+      render: (row) => compact(row.outputTokens),
+      mobileLabel: "Out",
+    },
+  ];
+
+  const recentMessages = useMemo(
+    () => (sessions?.recentMessages ?? []).filter((m) => (m.size ?? 0) > 0).slice(0, 50),
+    [sessions],
+  );
+
+  const messageColumns: Column<MessageRow>[] = [
+    {
+      key: "when",
+      header: "When",
+      render: (row) => <span title={absolute(row.at)}>{relative(row.at)}</span>,
+      mobileLabel: "When",
+    },
+    {
+      key: "role",
+      header: "Role",
+      render: (row) => <span className={styles.mono}>{row.role ?? "—"}</span>,
+      mobileLabel: "Role",
+    },
+    {
+      key: "tool",
+      header: "Tool",
+      render: (row) => row.toolName ?? "—",
+      mobileLabel: "Tool",
+    },
+    {
+      key: "session",
+      header: "Session",
+      render: (row) => <span className={styles.mono}>{row.sessionId ?? "—"}</span>,
+      hideOnMobile: true,
+      mobileLabel: "Session",
+    },
+    {
+      key: "size",
+      header: "Size",
+      className: styles.numeric,
+      render: (row) => String(row.size ?? "—"),
+      mobileLabel: "Size",
+    },
+  ];
 
   return (
     <div className={styles.page}>
@@ -105,84 +226,24 @@ export function ActivityPage({
           </div>
 
           <Panel label="Sessions">
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Started</th>
-                  <th scope="col">Title</th>
-                  <th scope="col">Agent</th>
-                  <th scope="col">Source</th>
-                  <th scope="col">Model</th>
-                  <th scope="col">State</th>
-                  <th scope="col" className={styles.numeric}>Msgs</th>
-                  <th scope="col" className={styles.numeric}>Tools</th>
-                  <th scope="col" className={styles.numeric}>In</th>
-                  <th scope="col" className={styles.numeric}>Out</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((session) => (
-                  <tr key={session.id ?? `${session.startedAt}-${session.title}`}>
-                    <td title={absolute(session.startedAt)}>
-                      {relative(session.startedAt)}
-                    </td>
-                    <td>
-                      {session.title ?? "(untitled)"}
-                      <div className={styles.mono}>{session.id ?? "—"}</div>
-                    </td>
-                    <td className={styles.mono}>{session.profileName ?? "—"}</td>
-                    <td>{session.source ?? "—"}</td>
-                    <td className={styles.mono}>{session.model ?? "—"}</td>
-                    <td>
-                      {session.open === null ? "unknown" : session.open ? "open" : "closed"}
-                    </td>
-                    <td className={styles.numeric}>{session.messageCount ?? "—"}</td>
-                    <td className={styles.numeric}>{session.toolCallCount ?? "—"}</td>
-                    <td className={styles.numeric}>{compact(session.inputTokens)}</td>
-                    <td className={styles.numeric}>{compact(session.outputTokens)}</td>
-                  </tr>
-                ))}
-                {rows.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className={styles.emptyBody}>
-                      No session matches “{query}”.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+            <ResponsiveTable
+              columns={sessionColumns}
+              data={rows}
+              rowKey={(row, i) => row.id ?? `${row.startedAt}-${i}`}
+              pageSize={15}
+              emptyMessage={`No session matches "${query}".`}
+            />
           </Panel>
 
-          {sessions.recentMessages.length > 0 && (
+          {recentMessages.length > 0 && (
             <Panel label="Recent messages">
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">When</th>
-                    <th scope="col">Role</th>
-                    <th scope="col">Tool</th>
-                    <th scope="col">Session</th>
-                    <th scope="col" className={styles.numeric}>Size</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {/* Empty-content messages (size 0) are tool-call scaffolding, not
-                      activity. Showing thirty of them buries the rows that carry
-                      text, so they are filtered out here rather than capped away. */}
-                  {sessions.recentMessages
-                    .filter((message) => (message.size ?? 0) > 0)
-                    .slice(0, 30)
-                    .map((message, index) => (
-                    <tr key={`${message.sessionId}-${message.at}-${index}`}>
-                      <td title={absolute(message.at)}>{relative(message.at)}</td>
-                      <td className={styles.mono}>{message.role ?? "—"}</td>
-                      <td>{message.toolName ?? "—"}</td>
-                      <td className={styles.mono}>{message.sessionId ?? "—"}</td>
-                      <td className={styles.numeric}>{message.size ?? "—"}</td>
-                    </tr>
-                    ))}
-                </tbody>
-              </table>
+              <ResponsiveTable
+                columns={messageColumns}
+                data={recentMessages}
+                rowKey={(row, i) => `${row.sessionId}-${row.at}-${i}`}
+                pageSize={15}
+                emptyMessage="No recent messages."
+              />
             </Panel>
           )}
 
